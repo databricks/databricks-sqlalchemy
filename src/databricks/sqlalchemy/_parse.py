@@ -276,7 +276,7 @@ def get_fk_strings_from_dte_output(dte_output: List[Dict[str, str]]) -> List[dic
 
 
 def get_pk_strings_from_dte_output(
-    dte_output: List[Dict[str, str]]
+    dte_output: List[Dict[str, str]],
 ) -> Optional[List[dict]]:
     """If the DESCRIBE TABLE EXTENDED output contains primary key constraints, return a list of dictionaries,
     one dictionary per defined constraint.
@@ -290,12 +290,17 @@ def get_pk_strings_from_dte_output(
 
 
 def get_comment_from_dte_output(dte_output: List[Dict[str, str]]) -> Optional[str]:
-    """Returns the value of the first "Comment" col_name data in dte_output"""
-    output = match_dte_rows_by_key(dte_output, "Comment")
-    if not output:
-        return None
-    else:
-        return output[0]["data_type"]
+    """Read the table comment only from the detailed information section."""
+    in_details = False
+    for row in dte_output:
+        key = row["col_name"]
+        if key == "# Detailed Table Information":
+            in_details = True
+        elif in_details and key.startswith("# "):
+            break
+        elif in_details and key == "Comment":
+            return row["data_type"]
+    return None
 
 
 # The keys of this dictionary are the values we expect to see in a

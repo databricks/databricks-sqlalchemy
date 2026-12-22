@@ -32,6 +32,7 @@ from databricks.sqlalchemy import DatabricksDialect
 
 dialect = DatabricksDialect()
 
+
 # These are outputs from DESCRIBE TABLE EXTENDED
 @pytest.mark.parametrize(
     "input, expected",
@@ -175,6 +176,26 @@ FMT_SAMPLE_DT_OUTPUT = [
 def test_filter_dict_by_value(match, output):
     result = match_dte_rows_by_value(FMT_SAMPLE_DT_OUTPUT, match)
     assert result == output
+
+
+@pytest.mark.parametrize("column_name", ["Comment", "UserComment"])
+@pytest.mark.parametrize("comment", [None, "Table description"])
+def test_table_comment_ignores_column_names(column_name, comment):
+    rows = [
+        {"col_name": column_name, "data_type": "string"},
+        {"col_name": "", "data_type": ""},
+        {"col_name": "# Detailed Table Information", "data_type": ""},
+        {"col_name": "Provider", "data_type": "delta"},
+    ]
+    if comment is not None:
+        rows.append({"col_name": "Comment", "data_type": comment})
+    rows.extend(
+        [
+            {"col_name": "# Constraints", "data_type": ""},
+            {"col_name": "Comment", "data_type": "PRIMARY KEY (`id`)"},
+        ]
+    )
+    assert get_comment_from_dte_output(rows) == comment
 
 
 def test_get_comment_from_dte_output():
