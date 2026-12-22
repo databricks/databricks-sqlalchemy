@@ -47,10 +47,10 @@ def _describe_table_extended_result_to_dict_list(
 def extract_identifiers_from_string(input_str: str) -> List[str]:
     """For a string input resembling (`a`, `b`, `c`) return a list of identifiers ['a', 'b', 'c']"""
 
-    # This matches the valid character list contained in DatabricksIdentifierPreparer
-    pattern = re.compile(r"`([A-Za-z0-9_]+)`")
-    matches = pattern.findall(input_str)
-    return [i for i in matches]
+    # A doubled backtick represents a literal backtick inside a delimited name.
+    return [
+        name.replace("``", "`") for name in re.findall(r"`((?:[^`]|``)+)`", input_str)
+    ]
 
 
 def extract_identifier_groups_from_string(input_str: str) -> List[str]:
@@ -60,7 +60,8 @@ def extract_identifier_groups_from_string(input_str: str) -> List[str]:
 
     Return ['(`pname`, `pid`, `pattr`)', '(`name`, `id`, `attr`)']
     """
-    pattern = re.compile(r"\([`A-Za-z0-9_,\s]*\)")
+    # Parentheses and commas inside quoted columns are part of the name.
+    pattern = re.compile(r"\((?:`[^`]*`|[^`()])*\)")
     matches = pattern.findall(input_str)
     return [i for i in matches]
 
@@ -276,7 +277,7 @@ def get_fk_strings_from_dte_output(dte_output: List[Dict[str, str]]) -> List[dic
 
 
 def get_pk_strings_from_dte_output(
-    dte_output: List[Dict[str, str]]
+    dte_output: List[Dict[str, str]],
 ) -> Optional[List[dict]]:
     """If the DESCRIBE TABLE EXTENDED output contains primary key constraints, return a list of dictionaries,
     one dictionary per defined constraint.

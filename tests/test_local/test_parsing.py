@@ -32,6 +32,7 @@ from databricks.sqlalchemy import DatabricksDialect
 
 dialect = DatabricksDialect()
 
+
 # These are outputs from DESCRIBE TABLE EXTENDED
 @pytest.mark.parametrize(
     "input, expected",
@@ -252,3 +253,19 @@ def test_multilevel_map_type_parsing(internal_type):
         internal_type.compile(dialect=dialect)
     )
     assert actual_parsed == expected_parsed
+
+
+def test_primary_key_preserves_delimited_column_names():
+    result = build_pk_dict("pk", "PRIMARY KEY (`order id`, `고객`, `a``b`)")
+    assert result["constrained_columns"] == ["order id", "고객", "a`b"]
+
+
+def test_foreign_key_preserves_delimited_column_names():
+    result = build_fk_dict(
+        "fk",
+        "FOREIGN KEY (`parent-id`, `region (code)`) "
+        "REFERENCES `main`.`sales`.`parent` (`order id`, `지역`)",
+        schema_name="sales",
+    )
+    assert result["constrained_columns"] == ["parent-id", "region (code)"]
+    assert result["referred_columns"] == ["order id", "지역"]
