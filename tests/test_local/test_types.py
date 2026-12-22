@@ -1,4 +1,5 @@
 import enum
+from datetime import datetime, time
 from uuid import UUID
 
 import pytest
@@ -7,6 +8,8 @@ from sqlalchemy import Column, MetaData, Table, select
 
 from databricks.sqlalchemy.base import DatabricksDialect
 from databricks.sqlalchemy._types import (
+    DatabricksStringType,
+    DatabricksTimeType,
     DatabricksUUID,
     DatabricksVariant,
     TINYINT,
@@ -366,3 +369,17 @@ class TestDatabricksUUID:
         assert bind(self.HYPHENATED) == self.HYPHENATED
         assert result(self.HYPHENATED) == self.HYPHENATED
         assert result(self.HEX) == self.HYPHENATED
+
+
+@pytest.mark.parametrize(
+    "column_type, expected",
+    [
+        (TIMESTAMP(), datetime),
+        (TIMESTAMP_NTZ(), datetime),
+        (TINYINT(), int),
+        (DatabricksTimeType(), time),
+        (DatabricksStringType(), str),
+    ],
+)
+def test_type_decorator_python_type(column_type, expected):
+    assert column_type.python_type is expected
