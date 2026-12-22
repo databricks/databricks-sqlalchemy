@@ -151,6 +151,7 @@ class TIMESTAMP_NTZ(sqlalchemy.types.TypeDecorator):
     """
 
     impl = sqlalchemy.types.DateTime
+    python_type = datetime
 
     cache_ok = True
 
@@ -180,6 +181,7 @@ class TIMESTAMP(sqlalchemy.types.TypeDecorator):
     """
 
     impl = sqlalchemy.types.DateTime
+    python_type = datetime
 
     cache_ok = True
 
@@ -216,6 +218,7 @@ class DatabricksTimeType(sqlalchemy.types.TypeDecorator):
     """Databricks has no native TIME type. So we store it as a string."""
 
     impl = sqlalchemy.types.Time
+    python_type = time
     cache_ok = True
 
     BASE_FMT = "%H:%M:%S"
@@ -287,6 +290,7 @@ class DatabricksStringType(sqlalchemy.types.TypeDecorator):
     """
 
     impl = sqlalchemy.types.String
+    python_type = str
     cache_ok = True
     pe = ParamEscaper()
 
@@ -404,6 +408,7 @@ class TINYINT(sqlalchemy.types.TypeDecorator):
     """
 
     impl = sqlalchemy.types.SmallInteger
+    python_type = int
     cache_ok = True
 
 
