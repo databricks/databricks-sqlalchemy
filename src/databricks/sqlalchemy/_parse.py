@@ -230,23 +230,21 @@ def build_pk_dict(pk_name: str, pk_constraint_string: str) -> dict:
 
 
 def match_dte_rows_by_value(dte_output: List[Dict[str, str]], match: str) -> List[dict]:
-    """Return a list of dictionaries containing only the col_name:data_type pairs where the `data_type`
-    value contains the match argument.
+    """Find key declarations in DESCRIBE TABLE EXTENDED output.
 
-    Today, DESCRIBE TABLE EXTENDED doesn't give a deterministic name to the fields
-    a constraint will be found in its output. So we cycle through its output looking
-    for a match. This is brittle. We could optionally make two roundtrips: the first
-    would query information_schema for the name of the constraint on this table, and
-    a second to DESCRIBE TABLE EXTENDED, at which point we would know the name of the
-    constraint. But for now we instead assume that Python list comprehension is faster
-    than a network roundtrip
+    Table comments and properties can contain key definitions verbatim.
+    Accept standalone constraint rows too, when no section headers are present.
     """
-
+    declaration = re.compile(rf"^\s*{re.escape(match)}\s*\(")
     output_rows = []
-
-    for row_dict in dte_output:
-        if match in row_dict["data_type"]:
-            output_rows.append(row_dict)
+    section = None
+    for row in dte_output:
+        name = row["col_name"]
+        value = row["data_type"]
+        if not value and name and name.startswith("# "):
+            section = name
+        elif section in (None, "# Constraints") and declaration.match(value or ""):
+            output_rows.append(row)
 
     return output_rows
 
