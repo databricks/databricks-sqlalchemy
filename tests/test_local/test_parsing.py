@@ -5,6 +5,8 @@ from databricks.sqlalchemy._parse import (
     extract_three_level_identifier_from_constraint_string,
     build_fk_dict,
     build_pk_dict,
+    get_fk_strings_from_dte_output,
+    get_pk_strings_from_dte_output,
     match_dte_rows_by_value,
     get_comment_from_dte_output,
     DatabricksSqlAlchemyParseException,
@@ -252,3 +254,35 @@ def test_multilevel_map_type_parsing(internal_type):
         internal_type.compile(dialect=dialect)
     )
     assert actual_parsed == expected_parsed
+
+
+@pytest.mark.parametrize(
+    "get_keys, definition",
+    [
+        (get_pk_strings_from_dte_output, "PRIMARY KEY (`id`)"),
+        (
+            get_fk_strings_from_dte_output,
+            "FOREIGN KEY (`id`) REFERENCES `c`.`s`.`t` (`id`)",
+        ),
+    ],
+)
+def test_key_reflection_ignores_metadata(get_keys, definition):
+    key = {"col_name": "example_key", "data_type": definition}
+    metadata = [
+        {"col_name": "# Detailed Table Information", "data_type": ""},
+        {"col_name": "Comment", "data_type": definition},
+        {
+            "col_name": "Table Properties",
+            "data_type": "[notes=PRIMARY KEY, FOREIGN KEY]",
+        },
+    ]
+    assert get_keys(metadata) == []
+    rows = metadata + [{"col_name": "# Constraints", "data_type": ""}, key]
+    assert get_keys(rows) == [key]
+
+
+def test_key_reflection_without_section_headers():
+    key = {"col_name": "pk", "data_type": "PRIMARY KEY (`id`)"}
+    rows = [{"col_name": "Comment", "data_type": "No FOREIGN KEY defined"}, key]
+    assert get_pk_strings_from_dte_output(rows) == [key]
+    assert get_fk_strings_from_dte_output(rows) == []
