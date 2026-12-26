@@ -213,7 +213,7 @@ def compile_timestamp_databricks(type_, compiler, **kw):
 
 
 class DatabricksTimeType(sqlalchemy.types.TypeDecorator):
-    """Databricks has no native TIME type. So we store it as a string."""
+    """Store time values as strings and accept both string and native time results."""
 
     impl = sqlalchemy.types.Time
     cache_ok = True
@@ -271,11 +271,11 @@ class DatabricksTimeType(sqlalchemy.types.TypeDecorator):
         return process_literal_param_hack(value)
 
     def process_result_value(
-        self, value: Union[None, str], dialect
+        self, value: Union[None, str, time], dialect
     ) -> Union[time, None]:
-        """Values received from the database are parsed into datetime.time() objects"""
-        if value is None:
-            return None
+        """Return native time values directly and parse string results."""
+        if value is None or isinstance(value, time):
+            return value
 
         return self._parse_result_string(value)
 
