@@ -126,6 +126,9 @@ class DatabricksDialect(default.DefaultDialect):
             "use_inline_params": False,
         }
 
+        if url.port is not None:
+            kwargs["_port"] = url.port
+
         self.schema = kwargs["schema"]
         self.catalog = kwargs["catalog"]
         self.enable_multirow_insert_casts = _parse_bool_url_param(
