@@ -136,6 +136,10 @@ class DatabricksDialect(default.DefaultDialect):
 
         return [], kwargs
 
+    def _get_default_schema_name(self, connection):
+        # DefaultDialect.initialize() requests this after create_connect_args().
+        return self.schema
+
     def get_columns(
         self, connection, table_name, schema=None, **kwargs
     ) -> List[ReflectedColumn]:
