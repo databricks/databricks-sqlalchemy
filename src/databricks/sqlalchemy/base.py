@@ -168,6 +168,13 @@ class DatabricksDialect(default.DefaultDialect):
 
         return columns
 
+    def _reflection_ddl(self, statement: str, *parts: str) -> DDL:
+        # Keep percent signs in identifiers out of DDL's format string.
+        target = ".".join(
+            self.identifier_preparer.quote_identifier(str(part)) for part in parts
+        )
+        return DDL(statement, context={"target": target})
+
     def _describe_table_extended(
         self,
         connection: Connection,
@@ -185,13 +192,12 @@ class DatabricksDialect(default.DefaultDialect):
         Raises NoSuchTableError if the table is not present in the schema.
         """
 
-        _target_catalog = catalog_name or self.catalog
-        _target_schema = schema_name or self.schema
-        _target = f"`{_target_catalog}`.`{_target_schema}`.`{table_name}`"
-
-        # sql injection risk?
-        # DESCRIBE TABLE EXTENDED in DBR doesn't support parameterised inputs :(
-        stmt = DDL(f"DESCRIBE TABLE EXTENDED {_target}")
+        stmt = self._reflection_ddl(
+            "DESCRIBE TABLE EXTENDED %(target)s",
+            catalog_name or self.catalog,
+            schema_name or self.schema,
+            table_name,
+        )
 
         try:
             result = connection.execute(stmt)
@@ -291,11 +297,9 @@ class DatabricksDialect(default.DefaultDialect):
     def get_table_names(self, connection: Connection, schema=None, **kwargs):
         """Return a list of tables in the current schema."""
 
-        _target_catalog = self.catalog
-        _target_schema = schema or self.schema
-        _target = f"`{_target_catalog}`.`{_target_schema}`"
-
-        stmt = DDL(f"SHOW TABLES FROM {_target}")
+        stmt = self._reflection_ddl(
+            "SHOW TABLES FROM %(target)s", self.catalog, schema or self.schema
+        )
 
         tables_result = connection.execute(stmt).all()
         views_result = self.get_view_names(connection=connection, schema=schema)
@@ -319,11 +323,9 @@ class DatabricksDialect(default.DefaultDialect):
     ) -> List[str]:
         """Returns a list of string view names contained in the schema, if any."""
 
-        _target_catalog = self.catalog
-        _target_schema = schema or self.schema
-        _target = f"`{_target_catalog}`.`{_target_schema}`"
-
-        stmt = DDL(f"SHOW VIEWS FROM {_target}")
+        stmt = self._reflection_ddl(
+            "SHOW VIEWS FROM %(target)s", self.catalog, schema or self.schema
+        )
         result = connection.execute(stmt).all()
 
         return [
